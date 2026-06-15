@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAN Z 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --green: #16a34a;
+    --green-light: #22c55e;
+    --green-dark: #14532d;
+    --green-bg: #f0fdf4;
+    --red: #dc2626;
+    --yellow: #ca8a04;
+    --blue: #2563eb;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+    --radius: 12px;
+    --topbar: #14532d;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+    --green-bg: #052e16;
+    --topbar: #0f172a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Hind Siliguri','Inter',sans-serif; background:var(--bg); color:var(--text); transition:all .3s; min-height:100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    background:var(--topbar);
+    color:#fff;
+    padding:0 20px;
+    height:60px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    z-index:1000;
+    box-shadow:0 2px 10px rgba(0,0,0,0.3);
+  }
+  .topbar-left { display:flex; align-items:center; gap:14px; }
+  .hamburger { background:none; border:none; cursor:pointer; display:flex; flex-direction:column; gap:5px; padding:4px; }
+  .hamburger span { width:22px; height:2px; background:#fff; border-radius:2px; transition:.3s; display:block; }
+  .logo-text { font-size:1.3rem; font-weight:700; letter-spacing:1px; }
+  .logo-sub { font-size:.7rem; opacity:.7; display:block; letter-spacing:2px; }
+  .topbar-right { display:flex; align-items:center; gap:10px; }
+  .icon-btn { background:rgba(255,255,255,0.15); border:none; color:#fff; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:.8rem; font-family:inherit; transition:.2s; }
+  .icon-btn:hover { background:rgba(255,255,255,0.25); }
+  .lang-btn { font-size:.8rem; font-weight:600; }
+
+  /* NOTICE TICKER */
+  .notice-bar {
+    background:linear-gradient(90deg,#16a34a,#22c55e);
+    color:#fff;
+    padding:8px 0;
+    overflow:hidden;
+    font-size:.85rem;
+    font-weight:500;
+  }
+  .ticker-wrap { white-space:nowrap; }
+  .ticker-content { display:inline-block; animation:ticker 30s linear infinite; padding-left:100%; }
+  @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-100%)} }
+
+  /* SIDEBAR */
+  .sidebar {
+    position:fixed; top:0; left:-280px; width:280px; height:100vh;
+    background:var(--card); z-index:2000; transition:.3s;
+    box-shadow:var(--shadow-lg); display:flex; flex-direction:column;
+    overflow-y:auto;
+  }
+  .sidebar.open { left:0; }
+  .sidebar-header {
+    background:var(--topbar); color:#fff; padding:20px; display:flex;
+    justify-content:space-between; align-items:center;
+  }
+  .sidebar-header h2 { font-size:1.1rem; }
+  .close-sidebar { background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer; }
+  .sidebar-nav { padding:10px 0; }
+  .sidebar-nav a {
+    display:flex; align-items:center; gap:12px; padding:13px 20px;
+    color:var(--text); text-decoration:none; font-size:.95rem;
+    border-left:3px solid transparent; transition:.2s;
+  }
+  .sidebar-nav a:hover, .sidebar-nav a.active {
+    background:var(--green-bg); color:var(--green);
+    border-left-color:var(--green);
+  }
+  .sidebar-nav a span { font-size:1.2rem; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1999; display:none; }
+  .overlay.show { display:block; }
+
+  /* MAIN */
+  .main { max-width:1100px; margin:0 auto; padding:20px 16px 80px; }
+
+  /* PAGE SECTIONS */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* SEARCH */
+  .search-box {
+    position:relative; margin-bottom:20px;
+  }
+  .search-box input {
+    width:100%; padding:12px 16px 12px 44px;
+    border:2px solid var(--border); border-radius:var(--radius);
+    background:var(--card); color:var(--text); font-size:1rem;
+    font-family:inherit; outline:none; transition:.2s;
+  }
+  .search-box input:focus { border-color:var(--green); }
+  .search-box .search-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:1.1rem; }
+
+  /* STATS CARDS */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:24px; }
+  .stat-card {
+    background:var(--card); border-radius:var(--radius); padding:18px;
+    border:1px solid var(--border); box-shadow:var(--shadow); position:relative; overflow:hidden;
+  }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+  .stat-card.green::before { background:var(--green); }
+  .stat-card.red::before { background:var(--red); }
+  .stat-card.blue::before { background:var(--blue); }
+  .stat-card.yellow::before { background:var(--yellow); }
+  .stat-num { font-size:2rem; font-weight:700; line-height:1; }
+  .stat-label { font-size:.8rem; color:var(--text-muted); margin-top:4px; font-weight:500; }
+  .stat-icon { font-size:2rem; position:absolute; right:16px; top:50%; transform:translateY(-50%); opacity:.15; }
+
+  /* MEMBER GRID */
+  .member-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .member-card {
+    background:var(--card); border-radius:var(--radius); padding:16px;
+    border:1px solid var(--border); box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:14px; transition:.2s;
+  }
+  .member-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-1px); }
+  .member-avatar {
+    width:52px; height:52px; border-radius:50%;
+    background:linear-gradient(135deg,var(--green),#16a34a);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.3rem; font-weight:700; color:#fff; flex-shrink:0;
+    position:relative;
+  }
+  .badge {
+    position:absolute; bottom:-2px; right:-2px; font-size:.55rem;
+    padding:1px 4px; border-radius:4px; font-weight:700; border:2px solid var(--card);
+    white-space:nowrap;
+  }
+  .badge.leader { background:#ca8a04; color:#fff; }
+  .badge.president { background:#7c3aed; color:#fff; }
+  .badge.treasurer { background:#2563eb; color:#fff; }
+  .badge.organizer { background:#0891b2; color:#fff; }
+  .member-info { flex:1; min-width:0; }
+  .member-name { font-weight:600; font-size:1rem; }
+  .member-serial { font-size:.75rem; color:var(--text-muted); }
+  .member-phone { font-size:.82rem; color:var(--text-muted); margin-top:2px; }
+  .blood-tag { display:inline-block; font-size:.7rem; padding:1px 7px; border-radius:20px; background:var(--red); color:#fff; margin-top:3px; font-weight:600; }
+  .member-actions { display:flex; gap:6px; }
+  .wa-btn { background:#25d366; color:#fff; border:none; border-radius:8px; padding:6px 8px; cursor:pointer; font-size:.85rem; transition:.2s; }
+  .wa-btn:hover { background:#1da851; }
+
+  /* FINANCE */
+  .finance-table-wrap { overflow-x:auto; margin-top:16px; }
+  .finance-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+  .finance-table th {
+    background:var(--green); color:#fff; padding:10px 8px; text-align:center;
+    font-weight:600; white-space:nowrap; position:sticky; top:0;
+  }
+  .finance-table td { padding:8px; border:1px solid var(--border); text-align:center; vertical-align:middle; }
+  .finance-table tr:nth-child(even) td { background:var(--green-bg); }
+  .finance-table td:first-child { text-align:left; font-weight:600; white-space:nowrap; }
+  .paid { color:var(--green); font-size:1.1rem; cursor:pointer; }
+  .unpaid { color:var(--red); font-size:1.1rem; cursor:pointer; }
+  .total-cell { font-weight:700; }
+
+  /* EXPENSE */
+  .expense-list { margin-top:14px; }
+  .expense-item {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:14px 16px; margin-bottom:10px; display:flex;
+    justify-content:space-between; align-items:center;
+  }
+  .expense-title { font-weight:600; }
+  .expense-date { font-size:.8rem; color:var(--text-muted); }
+  .expense-amount { font-size:1.1rem; font-weight:700; color:var(--red); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size:1.3rem; font-weight:700; margin-bottom:16px;
+    display:flex; align-items:center; gap:8px; color:var(--green-dark);
+  }
+  [data-theme="dark"] .section-title { color:var(--green-light); }
+
+  /* TABS */
+  .tabs { display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab {
+    padding:8px 16px; border-radius:8px; border:2px solid var(--border);
+    background:var(--card); color:var(--text-muted); cursor:pointer;
+    font-family:inherit; font-size:.9rem; transition:.2s; font-weight:500;
+  }
+  .tab.active, .tab:hover { border-color:var(--green); color:var(--green); background:var(--green-bg); }
+
+  /* BUTTON */
+  .btn {
+    padding:10px 20px; border-radius:8px; border:none; cursor:pointer;
+    font-family:inherit; font-weight:600; font-size:.9rem; transition:.2s;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary { background:var(--green); color:#fff; }
+  .btn-primary:hover { background:#15803d; }
+  .btn-danger { background:var(--red); color:#fff; }
+  .btn-outline { background:transparent; border:2px solid var(--green); color:var(--green); }
+  .btn-sm { padding:6px 12px; font-size:.8rem; }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.6);
+    z-index:3000; display:none; align-items:center; justify-content:center;
+    padding:16px;
+  }
+  .modal-overlay.show { display:flex; }
+  .modal {
+    background:var(--card); border-radius:16px; padding:24px;
+    max-width:480px; width:100%; max-height:90vh; overflow-y:auto;
+    box-shadow:var(--shadow-lg);
+  }
+  .modal-title { font-size:1.2rem; font-weight:700; margin-bottom:16px; }
+  .modal-close { float:right; background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text-muted); }
+  .form-group { margin-bottom:14px; }
+  .form-group label { display:block; font-size:.85rem; font-weight:600; margin-bottom:5px; color:var(--text-muted); }
+  .form-control {
+    width:100%; padding:10px 12px; border:2px solid var(--border);
+    border-radius:8px; background:var(--bg); color:var(--text);
+    font-family:inherit; font-size:.95rem; outline:none; transition:.2s;
+  }
+  .form-control:focus { border-color:var(--green); }
+
+  /* GALLERY */
+  .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
+  .gallery-item {
+    border-radius:10px; overflow:hidden; aspect-ratio:1; background:var(--border);
+    display:flex; align-items:center; justify-content:center; font-size:2rem;
+    cursor:pointer; position:relative;
+  }
+  .gallery-placeholder { background:linear-gradient(135deg,var(--green-bg),var(--border)); }
+
+  /* ATTENDANCE */
+  .attendance-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .att-card {
+    background:var(--card); border:2px solid var(--border); border-radius:10px;
+    padding:12px; text-align:center; cursor:pointer; transition:.2s;
+  }
+  .att-card.present { border-color:var(--green); background:var(--green-bg); color:var(--green); }
+  .att-card.absent { border-color:var(--red); background:#fef2f2; color:var(--red); }
+  [data-theme="dark"] .att-card.absent { background:#450a0a; }
+  .att-name { font-weight:600; font-size:.9rem; margin-top:6px; }
+
+  /* HONOR */
+  .honor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .honor-card {
+    background:linear-gradient(135deg,#fefce8,#fef9c3);
+    border:1px solid #fde047; border-radius:var(--radius); padding:16px; text-align:center;
+  }
+  [data-theme="dark"] .honor-card { background:linear-gradient(135deg,#422006,#451a03); border-color:#92400e; }
+  .honor-rank { font-size:2rem; }
+  .honor-name { font-weight:700; margin:6px 0; }
+  .honor-streak { font-size:.82rem; color:var(--yellow); font-weight:600; }
+
+  /* CALENDAR */
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+  .cal-day { text-align:center; padding:8px 4px; font-size:.8rem; border-radius:6px; }
+  .cal-day.header { font-weight:700; color:var(--green); }
+  .cal-day.event { background:var(--green); color:#fff; font-weight:600; cursor:pointer; }
+  .cal-day.today { border:2px solid var(--green); font-weight:700; }
+  .cal-day.other { color:var(--text-muted); }
+
+  /* ACTIVITY LOG */
+  .log-item {
+    display:flex; gap:12px; padding:12px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .log-dot { width:10px; height:10px; border-radius:50%; background:var(--green); flex-shrink:0; margin-top:4px; }
+  .log-text { font-size:.85rem; }
+  .log-time { font-size:.75rem; color:var(--text-muted); }
+
+  /* CHART */
+  .chart-wrap { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-top:16px; }
+
+  /* ABOUT */
+  .about-hero {
+    background:linear-gradient(135deg,var(--green-dark),var(--green));
+    border-radius:16px; padding:32px; color:#fff; text-align:center; margin-bottom:20px;
+  }
+  .about-hero h1 { font-size:2rem; margin-bottom:8px; }
+  .about-hero p { opacity:.85; max-width:500px; margin:0 auto; }
+  .rule-card {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; margin-bottom:10px; display:flex; gap:12px;
+  }
+  .rule-num { background:var(--green); color:#fff; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; flex-shrink:0; }
+  .rule-text strong { display:block; margin-bottom:3px; }
+  .rule-text p { font-size:.87rem; color:var(--text-muted); line-height:1.5; }
+
+  /* ADMIN */
+  .admin-section { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:16px; }
+  .admin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-top:12px; }
+
+  /* LOGIN */
+  .login-wrap {
+    max-width:380px; margin:60px auto; background:var(--card);
+    border-radius:16px; padding:32px; box-shadow:var(--shadow-lg);
+    border:1px solid var(--border);
+  }
+  .login-logo { text-align:center; margin-bottom:24px; }
+  .login-logo h2 { color:var(--green); font-size:1.6rem; }
+  .login-logo p { color:var(--text-muted); font-size:.9rem; }
+  .lock-icon { font-size:3rem; margin-bottom:10px; }
+
+  /* TOAST */
+  .toast-container { position:fixed; bottom:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+  .toast {
+    padding:12px 20px; border-radius:10px; color:#fff; font-size:.9rem;
+    font-weight:500; box-shadow:var(--shadow-lg); animation:slideUp .3s; max-width:300px;
+  }
+  .toast.success { background:var(--green); }
+  .toast.error { background:var(--red); }
+  .toast.info { background:var(--blue); }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  /* RECEIPT */
+  .receipt { background:var(--card); border:2px dashed var(--green); border-radius:12px; padding:20px; max-width:340px; margin:16px auto; text-align:center; }
+  .receipt-logo { font-size:1.5rem; font-weight:700; color:var(--green); }
+  .receipt-table { width:100%; margin:12px 0; font-size:.85rem; }
+  .receipt-table td { padding:4px 0; }
+  .receipt-table td:last-child { font-weight:600; text-align:right; }
+  .receipt-footer { font-size:.75rem; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:10px; margin-top:10px; }
+
+  /* RESPONSIVE */
+  @media(max-width:640px) {
+    .stats-grid { grid-template-columns:1fr 1fr; }
+    .member-grid { grid-template-columns:1fr; }
+    .honor-grid { grid-template-columns:1fr 1fr; }
+    .main { padding:14px 12px 80px; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* FLOATING ACTION */
+  .fab {
+    position:fixed; bottom:24px; right:20px; background:var(--green); color:#fff;
+    width:52px; height:52px; border-radius:50%; border:none; cursor:pointer;
+    font-size:1.4rem; box-shadow:var(--shadow-lg); z-index:100; transition:.2s;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .fab:hover { background:#15803d; transform:scale(1.05); }
+
+  /* BOTTOM NAV (mobile) */
+  .bottom-nav {
+    position:fixed; bottom:0; left:0; right:0; background:var(--card);
+    border-top:1px solid var(--border); display:flex; z-index:500;
+    box-shadow:0 -4px 12px rgba(0,0,0,.1);
+  }
+  .bottom-nav-item {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    padding:8px 4px; background:none; border:none; cursor:pointer;
+    color:var(--text-muted); font-family:inherit; font-size:.65rem; gap:2px; transition:.2s;
+  }
+  .bottom-nav-item.active { color:var(--green); }
+  .bottom-nav-item span:first-child { font-size:1.3rem; }
+
+  /* SUMMARY FOOTER */
+  .footer-strip {
+    background:var(--green-dark); color:#fff; text-align:center;
+    padding:12px; font-size:.8rem; opacity:.8;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger" onclick="toggleSidebar()" title="মেনু">
+      <span></span><span></span><span></span>
+    </button>
+    <div>
+      <div class="logo-text">🌿 GAN Z 2026</div>
+      <span class="logo-sub">UNITY · TRUST · SERVICE</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn lang-btn" onclick="toggleLang()" title="ভাষা পরিবর্তন" id="langBtn">EN</button>
+    <button class="icon-btn" onclick="cycleTheme()" title="থিম" id="themeBtn">🌙</button>
+  </div>
+</div>
+
+<!-- NOTICE BAR -->
+<div class="notice-bar">
+  <div class="ticker-wrap">
+    <div class="ticker-content" id="noticeTicker">
+      🔔 আগামী ১৭ তারিখ পার্টি ইভেন্ট — সবাই উপস্থিত থাকুন! &nbsp;&nbsp;|&nbsp;&nbsp; 
+      💰 সাপ্তাহিক ২০ টাকা চাঁদা নিয়মিত পরিশোধ করুন &nbsp;&nbsp;|&nbsp;&nbsp;
+      🩸 জরুরি রক্তের প্রয়োজন হলে সদস্য তালিকা দেখুন &nbsp;&nbsp;|&nbsp;&nbsp;
+      🌿 GAN Z 2026 — একতা, বিশ্বাস, সেবা
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h2>🌿 GAN Z 2026</h2>
+    <button class="close-sidebar" onclick="closeSidebar()">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" onclick="showPage('home');closeSidebar()" class="active" id="nav-home"><span>🏠</span> হোম / ড্যাশবোর্ড</a>
+    <a href="#" onclick="showPage('members');closeSidebar()" id="nav-members"><span>👥</span> সদস্য তালিকা</a>
+    <a href="#" onclick="showPage('finance');closeSidebar()" id="nav-finance"><span>💰</span> আর্থিক হিসাব</a>
+    <a href="#" onclick="showPage('expense');closeSidebar()" id="nav-expense"><span>📊</span> খরচের হিসাব</a>
+    <a href="#" onclick="showPage('attendance');closeSidebar()" id="nav-attendance"><span>📋</span> উপস্থিতি</a>
+    <a href="#" onclick="showPage('honor');closeSidebar()" id="nav-honor"><span>🏆</span> সম্মাননা বোর্ড</a>
+    <a href="#" onclick="showPage('calendar');closeSidebar()" id="nav-calendar"><span>📅</span> ইভেন্ট ক্যালেন্ডার</a>
+    <a href="#" onclick="showPage('gallery');closeSidebar()" id="nav-gallery"><span>🖼️</span> গ্যালারি</a>
+    <a href="#" onclick="showPage('about');closeSidebar()" id="nav-about"><span>ℹ️</span> সংগঠন পরিচিতি</a>
+    <a href="#" onclick="showPage('admin');closeSidebar()" id="nav-admin"><span>🔒</span> অ্যাডমিন প্যানেল</a>
+    <a href="#" onclick="showPage('log');closeSidebar()" id="nav-log"><span>📝</span> অ্যাক্টিভিটি লগ</a>
+  </nav>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-num" id="statMembers">17</div>
+        <div class="stat-label">মোট সদস্য</div>
+        <div class="stat-icon">👥</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-num" id="statCollected">৳0</div>
+        <div class="stat-label">মোট সংগৃহীত</div>
+        <div class="stat-icon">💰</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-num" id="statDue">৳0</div>
+        <div class="stat-label">মোট বাকি</div>
+        <div class="stat-icon">⚠️</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-num" id="statBalance">৳0</div>
+        <div class="stat-label">বর্তমান ব্যালেন্স</div>
+        <div class="stat-icon">🏦</div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="section-title">📈 মাসিক আয়-ব্যয় চার্ট</div>
+      <canvas id="mainChart" height="140"></canvas>
+    </div>
+
+    <div style="margin-top:20px" class="section-title">⚡ দ্রুত অ্যাকশন</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="openModal('payModal')">💳 পেমেন্ট নথিভুক্ত</button>
+      <button class="btn btn-outline" onclick="openModal('expenseModal')">➕ খরচ যোগ করুন</button>
+      <button class="btn btn-outline" onclick="exportPDF()">📄 রিপোর্ট PDF</button>
+      <button class="btn btn-outline" onclick="showPage('members')">👥 সদস্য দেখুন</button>
+    </div>
+
+    <div style="margin-top:24px" class="section-title">📌 সাম্প্রতিক কার্যক্রম</div>
+    <div id="recentActivity"></div>
+  </div>
+
+  <!-- MEMBERS -->
+  <div class="page" id="page-members">
+    <div class="section-title">👥 সদস্য তালিকা</div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="memberSearch" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..." oninput="filterMembers()" autocomplete="off">
+    </div>
+    <div class="member-grid" id="memberGrid"></div>
+  </div>
+
+  <!-- FINANCE -->
+  <div class="page" id="page-finance">
+    <div class="section-title">💰 মাসিক চাঁদার হিসাব</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn btn-primary btn-sm" onclick="exportPDF()">📄 PDF রিপোর্ট</button>
+      <button class="btn btn-outline btn-sm" onclick="openModal('payModal')">💳 পেমেন্ট যোগ</button>
+    </div>
+    <div class="finance-table-wrap">
+      <table class="finance-table" id="financeTable">
+        <thead>
+          <tr>
+            <th>সদস্য</th>
+            <th>জানু</th><th>ফেব্রু</th><th>মার্চ</th><th>এপ্রিল</th>
+            <th>মে</th><th>জুন</th><th>জুলাই</th><th>আগস্ট</th>
+            <th>সেপ্টে</th><th>অক্টো</th><th>নভে</th><th>ডিসে</th>
+            <th>মোট</th>
+          </tr>
+        </thead>
+        <tbody id="financeBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXPENSE -->
+  <div class="page" id="page-expense">
+    <div class="section-title">📊 খরচের হিসাব</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('expenseModal')" style="margin-bottom:14px">➕ নতুন খরচ যোগ</button>
+    <div class="chart-wrap">
+      <canvas id="expenseChart" height="160"></canvas>
+    </div>
+    <div class="expense-list" id="expenseList"></div>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div class="page" id="page-attendance">
+    <div class="section-title">📋 উপস্থিতির রেকর্ড</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <input type="text" class="form-control" id="meetingDate" placeholder="মিটিং তারিখ" style="max-width:200px" readonly>
+      <button class="btn btn-primary btn-sm" onclick="saveAttendance()">💾 সেভ করুন</button>
+    </div>
+    <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:12px">👆 কার্ডে ক্লিক করলে উপস্থিত/অনুপস্থিত পরিবর্তন হবে</p>
+    <div class="attendance-grid" id="attendanceGrid"></div>
+    <div style="margin-top:20px" id="attendanceHistory"></div>
+  </div>
+
+  <!-- HONOR -->
+  <div class="page" id="page-honor">
+    <div class="section-title">🏆 সম্মাননা বোর্ড — টপ কন্ট্রিবিউটর</div>
+    <div class="honor-grid" id="honorGrid"></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="page" id="page-calendar">
+    <div class="section-title">📅 ইভেন্ট ক্যালেন্ডার — জুন ২০২৬</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+      <div class="cal-grid" id="calendarGrid"></div>
+    </div>
+    <div style="margin-top:16px" class="section-title">📌 আসন্ন ইভেন্ট</div>
+    <div id="eventList"></div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('eventModal')" style="margin-top:12px">➕ নতুন ইভেন্ট</button>
+  </div>
+
+  <!-- GALLERY -->
+  <div class="page" id="page-gallery">
+    <div class="section-title">🖼️ ফটো গ্যালারি</div>
+    <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:14px">আড্ডা ও প্রোগ্রামের স্মৃতি</p>
+    <div style="margin-bottom:14px">
+      <label class="btn btn-primary btn-sm" style="cursor:pointer">
+        📷 ছবি যোগ করুন
+        <input type="file" accept="image/*" multiple style="display:none" onchange="addGalleryImages(event)">
+      </label>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="page" id="page-about">
+    <div class="about-hero">
+      <div style="font-size:3rem">🌿</div>
+      <h1>GAN Z 2026</h1>
+      <p>নিজেদের মধ্যে একতা বজায় রাখা এবং একে অপরের বিপদে-আপদে নিঃস্বার্থভাবে পাশে দাঁড়ানো।</p>
+    </div>
+    <div class="section-title">👑 নেতৃত্ব পরিচিতি</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px">
+      <div class="stat-card green" style="text-align:center">
+        <div style="font-size:2rem">👑</div>
+        <div style="font-weight:700;margin-top:6px">আহসান (হাবিব)</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">বড় ভাই / Group Leader</div>
+      </div>
+      <div class="stat-card green" style="text-align:center">
+        <div style="font-size:2rem">👑</div>
+        <div style="font-weight:700;margin-top:6px">জিহাদ ভাই</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">বড় ভাই / Group Leader</div>
+      </div>
+      <div class="stat-card blue" style="text-align:center">
+        <div style="font-size:2rem">🎖️</div>
+        <div style="font-weight:700;margin-top:6px">নাজমুল হাসান</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">সভাপতি / Chief</div>
+      </div>
+      <div class="stat-card yellow" style="text-align:center">
+        <div style="font-size:2rem">💼</div>
+        <div style="font-weight:700;margin-top:6px">মাহমুদুল হাসান</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">ক্যাশিয়ার / Treasurer</div>
+      </div>
+      <div class="stat-card" style="text-align:center">
+        <div style="font-size:2rem">⚙️</div>
+        <div style="font-weight:700;margin-top:6px">রিফাত মিয়া</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">অর্গানাইজার</div>
+      </div>
+    </div>
+    <div class="section-title">📜 সংগঠনের নিয়মাবলী</div>
+    <div id="rulesList"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="page" id="page-admin">
+    <div id="adminLogin">
+      <div class="login-wrap">
+        <div class="login-logo">
+          <div class="lock-icon">🔐</div>
+          <h2>অ্যাডমিন প্যানেল</h2>
+          <p>শুধুমাত্র অনুমোদিত ব্যক্তিরা প্রবেশ করতে পারবেন</p>
+        </div>
+        <div class="form-group">
+          <label>পাসওয়ার্ড</label>
+          <input type="password" class="form-control" id="adminPass" placeholder="পাসওয়ার্ড দিন" onkeydown="if(event.key==='Enter')checkAdmin()">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="checkAdmin()">🔓 প্রবেশ করুন</button>
+        <p style="text-align:center;margin-top:10px;font-size:.75rem;color:var(--text-muted)">ডিফল্ট পাসওয়ার্ড: ganz2026</p>
+      </div>
+    </div>
+    <div id="adminPanel" style="display:none">
+      <div class="section-title">⚙️ অ্যাডমিন প্যানেল</div>
+      <div class="admin-section">
+        <h3>👤 নতুন সদস্য যোগ করুন</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+          <div class="form-group"><label>নাম</label><input class="form-control" id="newName" placeholder="সদস্যের নাম"></div>
+          <div class="form-group"><label>মোবাইল</label><input class="form-control" id="newPhone" placeholder="01XXXXXXXXX"></div>
+          <div class="form-group"><label>রক্তের গ্রুপ</label>
+            <select class="form-control" id="newBlood">
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+            </select>
+          </div>
+          <div class="form-group"><label>পদবী</label>
+            <select class="form-control" id="newRole">
+              <option value="">সদস্য</option>
+              <option value="leader">বড় ভাই</option>
+              <option value="president">সভাপতি</option>
+              <option value="treasurer">ক্যাশিয়ার</option>
+              <option value="organizer">অর্গানাইজার</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addMember()">➕ সদস্য যোগ করুন</button>
+      </div>
+      <div class="admin-section">
+        <h3>📢 নোটিশ আপডেট</h3>
+        <div style="margin-top:12px">
+          <textarea class="form-control" id="noticeText" rows="3" placeholder="নতুন নোটিশ লিখুন..."></textarea>
+          <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="updateNotice()">📢 নোটিশ আপডেট</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <h3>🔑 পাসওয়ার্ড পরিবর্তন</h3>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <input class="form-control" type="password" id="newPass" placeholder="নতুন পাসওয়ার্ড" style="max-width:220px">
+          <button class="btn btn-primary btn-sm" onclick="changePass()">🔑 আপডেট</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <h3>🗑️ ডেটা ম্যানেজমেন্ট</h3>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="exportData()">⬇️ ডেটা এক্সপোর্ট</button>
+          <button class="btn btn-danger btn-sm" onclick="resetData()">🗑️ সব রিসেট</button>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="adminLogout()" style="margin-top:10px">🚪 লগআউট</button>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="page" id="page-log">
+    <div class="section-title">📝 অ্যাক্টিভিটি লগ</div>
+    <div id="activityLog"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="bottom-nav-item active" onclick="showPage('home')" id="bnav-home">
+    <span>🏠</span><span>হোম</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showPage('members')" id="bnav-members">
+    <span>👥</span><span>সদস্য</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showPage('finance')" id="bnav-finance">
+    <span>💰</span><span>হিসাব</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showPage('attendance')" id="bnav-attendance">
+    <span>📋</span><span>উপস্থিতি</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showPage('about')" id="bnav-about">
+    <span>ℹ️</span><span>সম্পর্কে</span>
+  </button>
+</div>
+
+<!-- MODALS -->
+<!-- Pay Modal -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('payModal')">✕</button>
+    <div class="modal-title">💳 পেমেন্ট নথিভুক্ত করুন</div>
+    <div class="form-group">
+      <label>সদস্য বেছে নিন</label>
+      <select class="form-control" id="payMember"></select>
+    </div>
+    <div class="form-group">
+      <label>মাস বেছে নিন</label>
+      <select class="form-control" id="payMonth">
+        <option value="0">জানুয়ারি</option><option value="1">ফেব্রুয়ারি</option>
+        <option value="2">মার্চ</option><option value="3">এপ্রিল</option>
+        <option value="4">মে</option><option value="5">জুন</option>
+        <option value="6">জুলাই</option><option value="7">আগস্ট</option>
+        <option value="8">সেপ্টেম্বর</option><option value="9">অক্টোবর</option>
+        <option value="10">নভেম্বর</option><option value="11">ডিসেম্বর</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>পরিমাণ (টাকা)</label>
+      <input class="form-control" type="number" id="payAmount" value="80" min="1">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="recordPayment()">✅ পেমেন্ট নথিভুক্ত</button>
+      <button class="btn btn-outline" onclick="generateReceipt()">🧾 রসিদ তৈরি</button>
+    </div>
+    <div id="receiptArea" style="margin-top:16px;display:none">
+      <div class="receipt">
+        <div class="receipt-logo">🌿 GAN Z 2026</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">মানি রিসিট</div>
+        <table class="receipt-table">
+          <tr><td>সদস্য:</td><td id="rcpName">—</td></tr>
+          <tr><td>মাস:</td><td id="rcpMonth">—</td></tr>
+          <tr><td>পরিমাণ:</td><td id="rcpAmt">—</td></tr>
+          <tr><td>তারিখ:</td><td id="rcpDate">—</td></tr>
+        </table>
+        <div class="receipt-footer">✅ পেমেন্ট সম্পন্ন হয়েছে<br>GAN Z 2026 — একতা, বিশ্বাস, সেবা</div>
+      </div>
+      <div style="text-align:center;margin-top:10px">
+        <button class="btn btn-primary btn-sm" onclick="downloadReceipt()">⬇️ রসিদ ডাউনলোড</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('expenseModal')">✕</button>
+    <div class="modal-title">➕ খরচ যোগ করুন</div>
+    <div class="form-group">
+      <label>খরচের বিবরণ</label>
+      <input class="form-control" id="expDesc" placeholder="যেমন: ইভেন্টের নাস্তা">
+    </div>
+    <div class="form-group">
+      <label>পরিমাণ (টাকা)</label>
+      <input class="form-control" type="number" id="expAmt" placeholder="৳">
+    </div>
+    <div class="form-group">
+      <label>তারিখ</label>
+      <input class="form-control" type="date" id="expDate">
+    </div>
+    <button class="btn btn-primary" onclick="addExpense()">➕ খরচ যোগ করুন</button>
+  </div>
+</div>
+
+<!-- Event Modal -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('eventModal')">✕</button>
+    <div class="modal-title">📅 নতুন ইভেন্ট যোগ করুন</div>
+    <div class="form-group">
+      <label>ইভেন্টের নাম</label>
+      <input class="form-control" id="evtName" placeholder="যেমন: মাসিক মিটিং">
+    </div>
+    <div class="form-group">
+      <label>তারিখ</label>
+      <input class="form-control" type="date" id="evtDate">
+    </div>
+    <div class="form-group">
+      <label>বিবরণ</label>
+      <textarea class="form-control" id="evtDesc" rows="2" placeholder="ইভেন্টের বিবরণ..."></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="addEvent()">📅 ইভেন্ট যোগ</button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ==================== DATA ====================
+const MONTHS_BN = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const MONTHS_FULL = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const RULES = [
+  {title:'নেতৃত্বের প্রতি আনুগত্য',text:'সংগঠনের বড় ভাইয়ের সঠিক দিকনির্দেশনা ও সিদ্ধান্ত প্রত্যেক সদস্যকে মেনে চলতে হবে।'},
+  {title:'বড়দের প্রতি সম্মান',text:'সংগঠনের ভেতরে এবং বাইরে সদস্যদের যথাযথ সম্মান দিতে হবে।'},
+  {title:'সাপ্তাহিক সঞ্চয়',text:'প্রত্যেক সদস্যকে প্রতি সপ্তাহে নির্ধারিত ২০ টাকা সঞ্চয় নিয়মিত জমা দিতে হবে।'},
+  {title:'সভা ও উপস্থিতি',text:'সংগঠনের জরুরি বা মাসিক মিটিংয়ে উপস্থিত থাকা বাধ্যতামূলক।'},
+  {title:'গোপনীয়তা রক্ষা',text:'সংগঠনের ভেতরের আলোচনা বা সিদ্ধান্ত বাইরে বড় ভাইয়ের অনুমতি ছাড়া বলা যাবে না।'},
+  {title:'গণতান্ত্রিক সিদ্ধান্ত',text:'বড় কাজে অন্তত ৭০% সদস্যের সম্মতি থাকতে হবে।'},
+  {title:'অরাজনৈতিক অবস্থান',text:'সংগঠন কোনো রাজনীতির সাথে যুক্ত থাকবে না।'},
+  {title:'স্বেচ্ছাসেবী মনোভাব',text:'সংগঠনের কোনো কাজের জন্য বেতন বা টাকা দাবি করা যাবে না।'},
+  {title:'টাকার সঠিক ব্যবহার',text:'সংগঠনের টাকা একা খরচ করা যাবে না। প্রতিটি পয়সার হিসাব স্বচ্ছ থাকতে হবে।'},
+  {title:'সামাজিক ব্যবহার',text:'সংগঠনের বদনাম হয় এমন কোনো আচরণ করা যাবে না।'},
+  {title:'ব্যক্তিগত ঋণ',text:'সংগঠনের ফান্ড থেকে ধার নেওয়া যাবে না।'},
+  {title:'টাকা ফেরতযোগ্য নয়',text:'একবার জমা দেওয়া টাকা জনকল্যাণ তহবিলের সম্পত্তি। এটি ফেরত নেওয়া যাবে না।'},
+];
+
+let isLang = 'BN';
+let adminLoggedIn = false;
+let adminPass = localStorage.getItem('gz_pass') || 'ganz2026';
+let currentAttendance = {};
+
+// Load/Save Data
+function saveData() {
+  localStorage.setItem('gz_members', JSON.stringify(members));
+  localStorage.setItem('gz_payments', JSON.stringify(payments));
+  localStorage.setItem('gz_expenses', JSON.stringify(expenses));
+  localStorage.setItem('gz_events', JSON.stringify(events));
+  localStorage.setItem('gz_gallery', JSON.stringify(gallery));
+  localStorage.setItem('gz_logs', JSON.stringify(activityLogs));
+  localStorage.setItem('gz_attendance', JSON.stringify(attendanceHistory));
+}
+
+function loadData() {
+  const m = localStorage.getItem('gz_members');
+  if(m) members = JSON.parse(m);
+  const p = localStorage.getItem('gz_payments');
+  if(p) payments = JSON.parse(p);
+  const e = localStorage.getItem('gz_expenses');
+  if(e) expenses = JSON.parse(e);
+  const ev = localStorage.getItem('gz_events');
+  if(ev) events = JSON.parse(ev);
+  const g = localStorage.getItem('gz_gallery');
+  if(g) gallery = JSON.parse(g);
+  const l = localStorage.getItem('gz_logs');
+  if(l) activityLogs = JSON.parse(l);
+  const ah = localStorage.getItem('gz_attendance');
+  if(ah) attendanceHistory = JSON.parse(ah);
+  const ap = localStorage.getItem('gz_pass');
+  if(ap) adminPass = ap;
+}
+
+let members = [
+  {id:1,name:'আহসান',nameEN:'Ahsan',phone:'01994876360',blood:'O+',role:'leader'},
+  {id:2,name:'নাজমুল',nameEN:'Nazmul',phone:'01602588904',blood:'B+',role:'president'},
+  {id:3,name:'মাহমুদুল',nameEN:'Mahmudul',phone:'01908191572',blood:'A+',role:'treasurer'},
+  {id:4,name:'জিহাদ',nameEN:'Jihad',phone:'01955652331',blood:'AB+',role:'leader'},
+  {id:5,name:'মাফিজুল্লা',nameEN:'Mafizullah',phone:'01988437076',blood:'B+',role:''},
+  {id:6,name:'আমানউল্লাহ',nameEN:'Amanullah',phone:'01604741713',blood:'O+',role:''},
+  {id:7,name:'রাফিল খান',nameEN:'Rafil Khan',phone:'01925496224',blood:'A+',role:''},
+  {id:8,name:'মেহেদী',nameEN:'Mahedi',phone:'01751481122',blood:'B-',role:''},
+  {id:9,name:'ফারুক',nameEN:'Farouk',phone:'01403568639',blood:'O+',role:''},
+  {id:10,name:'রিফাত',nameEN:'Rifat',phone:'01927619446',blood:'A+',role:'organizer'},
+  {id:11,name:'শরিফ',nameEN:'Sharif',phone:'01991315949',blood:'B+',role:''},
+  {id:12,name:'তুহিন',nameEN:'Tuhin',phone:'',blood:'AB+',role:''},
+  {id:13,name:'ইউনুছ',nameEN:'Yunus',phone:'',blood:'O-',role:''},
+  {id:14,name:'রাফসান',nameEN:'Rafsan',phone:'',blood:'A+',role:''},
+  {id:15,name:'নাইদুল',nameEN:'Naidul',phone:'',blood:'B+',role:''},
+  {id:16,name:'হাবিজুল্লাহ',nameEN:'Habijullah',phone:'',blood:'O+',role:''},
+  {id:17,name:'জিদান',nameEN:'Jidan',phone:'',blood:'A-',role:''},
+  {id:18,name:'আব্দুল্লাহ',nameEN:'Abdullah',phone:'',blood:'AB+',role:''},
+  {id:19,name:'শাওরি',nameEN:'Shaori',phone:'',blood:'B+',role:''},
+];
+
+let payments = {}; // {memberId: {monthIndex: amount}}
+let expenses = [];
+let events = [
+  {id:1,name:'পার্টি ইভেন্ট 🎉',date:'2026-06-17',desc:'সবাই উপস্থিত থাকুন! মজার আড্ডা ও খাওয়া-দাওয়া।'},
+  {id:2,name:'মাসিক মিটিং',date:'2026-06-25',desc:'মাসিক সভা, চাঁদা হিসাব ও আলোচনা।'},
+];
+let gallery = [];
+let activityLogs = [];
+let attendanceHistory = [];
+
+// ==================== INIT ====================
+window.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  setTodayDate();
+  renderAll();
+  initChart();
+  initExpenseChart();
+});
+
+function setTodayDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('meetingDate').value = today;
+  document.getElementById('expDate').value = today;
+  document.getElementById('evtDate').value = today;
+}
+
+function renderAll() {
+  renderMembers();
+  renderFinance();
+  renderExpenses();
+  renderAttendance();
+  renderHonor();
+  renderCalendar();
+  renderEvents();
+  renderGallery();
+  renderAbout();
+  renderLog();
+  renderRecentActivity();
+  updateStats();
+  populatePayModal();
+}
+
+// ==================== SIDEBAR ====================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ==================== PAGES ====================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.remove('active'));
+  const nav = document.getElementById('nav-'+page);
+  if(nav) nav.classList.add('active');
+  document.querySelectorAll('.bottom-nav-item').forEach(b=>b.classList.remove('active'));
+  const bnav = document.getElementById('bnav-'+page);
+  if(bnav) bnav.classList.add('active');
+  if(page==='finance') renderFinance();
+  if(page==='expense') renderExpenses();
+  if(page==='log') renderLog();
+  if(page==='honor') renderHonor();
+}
+
+// ==================== THEME ====================
+function cycleTheme() {
+  const html = document.documentElement;
+  const cur = html.getAttribute('data-theme');
+  if(cur==='light') { html.setAttribute('data-theme','dark'); document.getElementById('themeBtn').textContent='☀️'; }
+  else { html.setAttribute('data-theme','light'); document.getElementById('themeBtn').textContent='🌙'; }
+}
+
+// ==================== LANGUAGE ====================
+function toggleLang() {
+  isLang = isLang==='BN'?'EN':'BN';
+  document.getElementById('langBtn').textContent = isLang==='BN'?'EN':'BN';
+  renderMembers();
+}
+
+// ==================== STATS ====================
+function updateStats() {
+  let collected = 0, due = 0;
+  const totalPossible = members.length * 12 * 80;
+  members.forEach(m => {
+    for(let i=0;i<12;i++) {
+      if(payments[m.id] && payments[m.id][i]) collected += payments[m.id][i];
+      else due += 80;
+    }
+  });
+  let totalExpense = expenses.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('statMembers').textContent = members.length;
+  document.getElementById('statCollected').textContent = '৳'+collected.toLocaleString('bn');
+  document.getElementById('statDue').textContent = '৳'+due.toLocaleString('bn');
+  document.getElementById('statBalance').textContent = '৳'+(collected-totalExpense).toLocaleString('bn');
+}
+
+// ==================== MEMBERS ====================
+function renderMembers(filter='') {
+  const grid = document.getElementById('memberGrid');
+  const filtered = members.filter(m => {
+    const n = isLang==='BN' ? m.name : (m.nameEN||m.name);
+    return n.toLowerCase().includes(filter.toLowerCase()) || (m.phone||'').includes(filter);
+  });
+  grid.innerHTML = filtered.map((m,i) => {
+    const n = isLang==='BN' ? m.name : (m.nameEN||m.name);
+    const init = (m.nameEN||m.name)[0];
+    const badge = m.role ? `<span class="badge ${m.role}">${roleName(m.role)}</span>` : '';
+    const blood = `<span class="blood-tag">🩸 ${m.blood||'?'}</span>`;
+    const paid = members.indexOf(m); // just for color variation
+    const colors = ['#16a34a','#2563eb','#7c3aed','#0891b2','#dc2626','#ca8a04','#059669','#d97706'];
+    const col = colors[members.indexOf(m)%colors.length];
+    const waBtn = m.phone ? `<button class="wa-btn" onclick="sendWA('${m.phone}','${m.name}')" title="WhatsApp পাঠান">💬</button>` : '';
+    const paidCount = payments[m.id] ? Object.keys(payments[m.id]).length : 0;
+    const paidBadge = paidCount>0 ? `<span style="font-size:.7rem;color:var(--green);font-weight:600">✓ ${paidCount}/12</span>` : `<span style="font-size:.7rem;color:var(--red);font-weight:600">⚠ ${paidCount}/12</span>`;
+    return `
+    <div class="member-card">
+      <div class="member-avatar" style="background:linear-gradient(135deg,${col},${col}99)">
+        ${init.toUpperCase()}
+        ${badge}
+      </div>
+      <div class="member-info">
+        <div class="member-name">${n}</div>
+        <div class="member-serial">#${members.indexOf(m)+1} সদস্য · ${paidBadge}</div>
+        <div class="member-phone">${m.phone ? '📞 '+formatPhone(m.phone) : '📞 নম্বর নেই'}</div>
+        ${blood}
+      </div>
+      <div class="member-actions">${waBtn}</div>
+    </div>`;
+  }).join('');
+}
+
+function roleName(r) {
+  const map={leader:'বড় ভাই',president:'সভাপতি',treasurer:'ক্যাশিয়ার',organizer:'অর্গানাইজার'};
+  return map[r]||r;
+}
+function formatPhone(p) {
+  p = (p||'').replace(/\D/g,'');
+  if(p.length===11) return p.slice(0,5)+'-'+p.slice(5);
+  return p;
+}
+function filterMembers() {
+  renderMembers(document.getElementById('memberSearch').value);
+}
+
+// ==================== WHATSAPP ====================
+function sendWA(phone, name) {
+  const msg = encodeURIComponent(`আস-সালামু আলাইকুম ${name} ভাই 🌿\nGAN Z 2026 এর পক্ষ থেকে জানানো হচ্ছে আপনার সাপ্তাহিক চাঁদা পরিশোধ বাকি আছে। অনুগ্রহ করে দ্রুত পরিশোধ করুন।\nধন্যবাদ 💚`);
+  const num = phone.replace(/\D/g,'');
+  window.open(`https://wa.me/88${num}?text=${msg}`, '_blank');
+  addLog(`WhatsApp রিমাইন্ডার পাঠানো হয়েছে: ${name}`);
+}
+
+// ==================== FINANCE ====================
+function renderFinance() {
+  const tbody = document.getElementById('financeBody');
+  tbody.innerHTML = members.map(m => {
+    let total = 0;
+    const cells = MONTHS_BN.map((mn,i) => {
+      const paid = payments[m.id] && payments[m.id][i];
+      if(paid) total += paid;
+      const cls = paid ? 'paid' : 'unpaid';
+      const ico = paid ? '✓' : '✕';
+      return `<td class="${cls}" onclick="togglePay(${m.id},${i})" title="${MONTHS_FULL[i]}">${ico}</td>`;
+    }).join('');
+    return `<tr><td>${m.name}</td>${cells}<td class="total-cell" style="color:var(--green)">৳${total}</td></tr>`;
+  }).join('');
+  updateStats();
+}
+
+function togglePay(memberId, monthIdx) {
+  if(!adminLoggedIn) { toast('অ্যাডমিন লগইন প্রয়োজন', 'error'); return; }
+  if(!payments[memberId]) payments[memberId] = {};
+  const m = members.find(x=>x.id===memberId);
+  if(payments[memberId][monthIdx]) {
+    delete payments[memberId][monthIdx];
+    addLog(`${m.name}-এর ${MONTHS_FULL[monthIdx]} মাসের পেমেন্ট বাতিল`);
+  } else {
+    payments[memberId][monthIdx] = 80;
+    addLog(`${m.name}-এর ${MONTHS_FULL[monthIdx]} মাসের ৳৮০ পেমেন্ট যোগ`);
+  }
+  saveData(); renderFinance(); updateStats(); updateChart();
+}
+
+// ==================== PAYMENT MODAL ====================
+function populatePayModal() {
+  const sel = document.getElementById('payMember');
+  if(sel) sel.innerHTML = members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+}
+
+function recordPayment() {
+  if(!adminLoggedIn) { toast('অ্যাডমিন লগইন প্রয়োজন','error'); return; }
+  const mid = parseInt(document.getElementById('payMember').value);
+  const month = parseInt(document.getElementById('payMonth').value);
+  const amt = parseInt(document.getElementById('payAmount').value) || 80;
+  if(!payments[mid]) payments[mid]={};
+  payments[mid][month] = amt;
+  const m = members.find(x=>x.id===mid);
+  addLog(`${m.name}-এর ${MONTHS_FULL[month]} মাসের ৳${amt} পেমেন্ট নথিভুক্ত`);
+  saveData(); renderFinance(); updateStats(); updateChart();
+  toast(`✅ ${m.name}-এর পেমেন্ট সফলভাবে যোগ হয়েছে`,'success');
+}
+
+function generateReceipt() {
+  const mid = parseInt(document.getElementById('payMember').value);
+  const month = parseInt(document.getElementById('payMonth').value);
+  const amt = document.getElementById('payAmount').value || 80;
+  const m = members.find(x=>x.id===mid);
+  document.getElementById('rcpName').textContent = m.name;
+  document.getElementById('rcpMonth').textContent = MONTHS_FULL[month]+' ২০২৬';
+  document.getElementById('rcpAmt').textContent = '৳'+amt;
+  document.getElementById('rcpDate').textContent = new Date().toLocaleDateString('bn-BD');
+  document.getElementById('receiptArea').style.display='block';
+}
+
+function downloadReceipt() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit:'mm',format:'a6'});
+  doc.setFont('helvetica');
+  doc.setFontSize(16); doc.text('GAN Z 2026', 74, 20, {align:'center'});
+  doc.setFontSize(10); doc.text('Money Receipt', 74, 28, {align:'center'});
+  doc.line(10,32,138,32);
+  const name = document.getElementById('rcpName').textContent;
+  const month = document.getElementById('rcpMonth').textContent;
+  const amt = document.getElementById('rcpAmt').textContent;
+  const date = document.getElementById('rcpDate').textContent;
+  doc.setFontSize(11);
+  doc.text('Member: '+name, 15, 42);
+  doc.text('Month: '+month, 15, 52);
+  doc.text('Amount: '+amt, 15, 62);
+  doc.text('Date: '+date, 15, 72);
+  doc.line(10,78,138,78);
+  doc.setFontSize(9); doc.text('Payment Confirmed — GAN Z 2026', 74, 86, {align:'center'});
+  doc.save('GanZ2026_Receipt.pdf');
+  toast('✅ রসিদ ডাউনলোড হচ্ছে...','success');
+}
+
+// ==================== EXPENSES ====================
+function renderExpenses() {
+  const list = document.getElementById('expenseList');
+  if(expenses.length===0) {
+    list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px">কোনো খরচ নথিভুক্ত নেই</p>';
+    return;
+  }
+  list.innerHTML = [...expenses].reverse().map(e => `
+    <div class="expense-item">
+      <div>
+        <div class="expense-title">${e.desc}</div>
+        <div class="expense-date">📅 ${e.date}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="expense-amount">৳${e.amount}</div>
+        ${adminLoggedIn?`<button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">🗑️</button>`:''}
+      </div>
+    </div>`).join('');
+  updateExpenseChart();
+}
+
+function addExpense() {
+  if(!adminLoggedIn) { toast('অ্যাডমিন লগইন প্রয়োজন','error'); return; }
+  const desc = document.getElementById('expDesc').value.trim();
+  const amt = parseFloat(document.getElementById('expAmt').value);
+  const date = document.getElementById('expDate').value;
+  if(!desc || !amt) { toast('সব তথ্য পূরণ করুন','error'); return; }
+  const exp = {id:Date.now(),desc,amount:amt,date};
+  expenses.push(exp);
+  addLog(`নতুন খরচ: ${desc} — ৳${amt}`);
+  saveData(); renderExpenses(); updateStats(); closeModal('expenseModal');
+  toast('✅ খরচ যোগ হয়েছে','success');
+  document.getElementById('expDesc').value='';
+  document.getElementById('expAmt').value='';
+}
+
+function deleteExpense(id) {
+  expenses = expenses.filter(e=>e.id!==id);
+  saveData(); renderExpenses(); updateStats();
+  toast('🗑️ খরচ মুছে ফেলা হয়েছে','info');
+}
+
+// ==================== ATTENDANCE ====================
+function renderAttendance() {
+  const grid = document.getElementById('attendanceGrid');
+  grid.innerHTML = members.map(m => {
+    const state = currentAttendance[m.id] || 'none';
+    const cls = state==='present'?'present':state==='absent'?'absent':'';
+    const icon = state==='present'?'✅':state==='absent'?'❌':'➖';
+    return `<div class="att-card ${cls}" onclick="toggleAtt(${m.id})">
+      <div style="font-size:1.5rem">${icon}</div>
+      <div class="att-name">${m.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAtt(id) {
+  const cur = currentAttendance[id]||'none';
+  if(cur==='none') currentAttendance[id]='present';
+  else if(cur==='present') currentAttendance[id]='absent';
+  else currentAttendance[id]='none';
+  renderAttendance();
+}
+
+function saveAttendance() {
+  const date = document.getElementById('meetingDate').value;
+  const present = members.filter(m=>currentAttendance[m.id]==='present').map(m=>m.name);
+  const absent = members.filter(m=>currentAttendance[m.id]==='absent').map(m=>m.name);
+  if(present.length===0 && absent.length===0) { toast('কেউ মার্ক করা হয়নি','error'); return; }
+  attendanceHistory.push({date, present, absent, recorded: new Date().toISOString()});
+  addLog(`${date} তারিখের মিটিংয়ে ${present.length} জন উপস্থিত, ${absent.length} জন অনুপস্থিত`);
+  saveData();
+  renderAttHistory();
+  toast(`✅ উপস্থিতি সেভ হয়েছে — ${present.length} জন উপস্থিত`,'success');
+  currentAttendance = {};
+  renderAttendance();
+}
+
+function renderAttHistory() {
+  const el = document.getElementById('attendanceHistory');
+  if(attendanceHistory.length===0) return;
+  el.innerHTML = '<div class="section-title" style="margin-top:16px">📜 পুরনো রেকর্ড</div>' +
+    [...attendanceHistory].reverse().slice(0,5).map(r => `
+    <div class="rule-card">
+      <div class="rule-num">📅</div>
+      <div class="rule-text">
+        <strong>${r.date}</strong>
+        <p>✅ উপস্থিত (${r.present.length}): ${r.present.join(', ')||'—'}<br>
+        ❌ অনুপস্থিত (${r.absent.length}): ${r.absent.join(', ')||'—'}</p>
+      </div>
+    </div>`).join('');
+}
+
+// ==================== HONOR ====================
+function renderHonor() {
+  const grid = document.getElementById('honorGrid');
+  const scores = members.map(m => {
+    const paid = payments[m.id] ? Object.keys(payments[m.id]).length : 0;
+    return {name:m.name, paid};
+  }).sort((a,b)=>b.paid-a.paid);
+  const medals = ['🥇','🥈','🥉'];
+  grid.innerHTML = scores.slice(0,9).map((s,i) => `
+    <div class="honor-card">
+      <div class="honor-rank">${medals[i]||'⭐'}</div>
+      <div class="honor-name">${s.name}</div>
+      <div class="honor-streak">✅ ${s.paid}/১২ মাস পেমেন্ট</div>
+      <div style="background:var(--border);border-radius:4px;height:6px;margin-top:8px">
+        <div style="background:var(--green);width:${(s.paid/12)*100}%;height:100%;border-radius:4px;transition:.5s"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ==================== CALENDAR ====================
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  const days = ['রবি','সোম','মঙ্গল','বুধ','বৃহস্','শুক্র','শনি'];
+  const today = new Date();
+  const year = 2026, month = 5; // June
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const eventDates = events.filter(e=>e.date.startsWith('2026-06')).map(e=>parseInt(e.date.split('-')[2]));
+
+  let html = days.map(d=>`<div class="cal-day header">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day other"></div>`;
+  for(let d=1;d<=daysInMonth;d++) {
+    const isToday = today.getFullYear()===year && today.getMonth()===month && today.getDate()===d;
+    const isEvent = eventDates.includes(d);
+    const cls = isEvent?'event':isToday?'today':'';
+    html += `<div class="cal-day ${cls}" ${isEvent?`onclick="showEventInfo(${d})"`:''}>${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function showEventInfo(day) {
+  const ev = events.find(e=>e.date===`2026-06-${String(day).padStart(2,'0')}`);
+  if(ev) toast(`📅 ${ev.name}: ${ev.desc}`,'info');
+}
+
+function renderEvents() {
+  const list = document.getElementById('eventList');
+  if(!list) return;
+  list.innerHTML = events.map(e=>`
+    <div class="rule-card">
+      <div class="rule-num">📅</div>
+      <div class="rule-text">
+        <strong>${e.name}</strong>
+        <p>${e.date} — ${e.desc}</p>
+      </div>
+      ${adminLoggedIn?`<button class="btn btn-sm btn-danger" onclick="deleteEvent(${e.id})">🗑️</button>`:''}
+    </div>`).join('');
+}
+
+function addEvent() {
+  if(!adminLoggedIn) { toast('অ্যাডমিন লগইন প্রয়োজন','error'); return; }
+  const name = document.getElementById('evtName').value.trim();
+  const date = document.getElementById('evtDate').value;
+  const desc = document.getElementById('evtDesc').value;
+  if(!name||!date) { toast('নাম ও তারিখ আবশ্যক','error'); return; }
+  events.push({id:Date.now(),name,date,desc});
+  saveData(); renderEvents(); renderCalendar(); closeModal('eventModal');
+  toast('✅ ইভেন্ট যোগ হয়েছে','success');
+  addLog(`নতুন ইভেন্ট: ${name} (${date})`);
+}
+
+function deleteEvent(id) {
+  events = events.filter(e=>e.id!==id);
+  saveData(); renderEvents(); renderCalendar();
+  toast('🗑️ ইভেন্ট মুছে ফেলা হয়েছে','info');
+}
+
+// ==================== GALLERY ====================
+function renderGallery() {
+  const grid = document.getElementById('galleryGrid');
+  const placeholders = ['🌿','🎉','👥','🤝','🏆','📸'];
+  if(gallery.length===0) {
+    grid.innerHTML = placeholders.map(p=>`<div class="gallery-item gallery-placeholder"><span>${p}</span></div>`).join('');
+    return;
+  }
+  grid.innerHTML = gallery.map((src,i)=>`
+    <div class="gallery-item" onclick="viewImg('${src}')">
+      <img src="${src}" style="width:100%;height:100%;object-fit:cover">
+    </div>`).join('') +
+    placeholders.slice(0,Math.max(0,6-gallery.length)).map(p=>`<div class="gallery-item gallery-placeholder"><span>${p}</span></div>`).join('');
+}
+
+function addGalleryImages(e) {
+  if(!adminLoggedIn) { toast('অ্যাডমিন লগইন প্রয়োজন','error'); return; }
+  const files = e.target.files;
+  let count = 0;
+  Array.from(files).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      gallery.push(ev.target.result);
+      count++;
+      if(count===files.length) { saveData(); renderGallery(); toast(`✅ ${count}টি ছবি যোগ হয়েছে`,'success'); }
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function viewImg(src) {
+  const ov = document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer';
+  ov.onclick=()=>ov.remove();
+  ov.innerHTML=`<img src="${src}" style="max-width:95vw;max-height:95vh;border-radius:8px">`;
+  document.body.appendChild(ov);
+}
+
+// ==================== ABOUT ====================
+function renderAbout() {
+  const list = document.getElementById('rulesList');
+  if(list) list.innerHTML = RULES.map((r,i)=>`
+    <div class="rule-card">
+      <div class="rule-num">${i+1}</div>
+      <div class="rule-text">
+        <strong>${r.title}</strong>
+        <p>${r.text}</p>
+      </div>
+    </div>`).join('');
+}
+
+// ==================== ADMIN ====================
+function checkAdmin() {
+  const pass = document.getElementById('adminPass').value;
+  if(pass===adminPass) {
+    adminLoggedIn = true;
+    document.getElementById('adminLogin').style.display='none';
+    document.getElementById('adminPanel').style.display='block';
+    addLog('অ্যাডমিন লগইন সফল');
+    toast('✅ স্বাগতম অ্যাডমিন!','success');
+  } else {
+    toast('❌ পাসওয়ার্ড ভুল','error');
+    document.getElementById('adminPass').value='';
+  }
+}
+
+function adminLogout() {
+  adminLoggedIn = false;
+  document.getElementById('adminLogin').style.display='block';
+  document.getElementById('adminPanel').style.display='none';
+  document.getElementById('adminPass').value='';
+  toast('লগআউট সফল','info');
+}
+
+function changePass() {
+  const np = document.getElementById('newPass').value;
+  if(np.length<4) { toast('পাসওয়ার্ড কমপক্ষে ৪ অক্ষর হতে হবে','error'); return; }
+  adminPass = np;
+  localStorage.setItem('gz_pass',np);
+  toast('✅ পাসওয়ার্ড আপডেট হয়েছে','success');
+  document.getElementById('newPass').value='';
+}
+
+function addMember() {
+  const name = document.getElementById('newName').value.trim();
+  const phone = document.getElementById('newPhone').value.trim();
+  const blood = document.getElementById('newBlood').value;
+  const role = document.getElementById('newRole').value;
+  if(!name) { toast('নাম দিন','error'); return; }
+  const newM = {id:Date.now(),name,nameEN:name,phone,blood,role};
+  members.push(newM);
+  saveData(); renderAll(); populatePayModal();
+  toast(`✅ ${name} সদস্য তালিকায় যোগ হয়েছেন`,'success');
+  addLog(`নতুন সদস্য যোগ: ${name}`);
+  document.getElementById('newName').value='';
+  document.getElementById('newPhone').value='';
+}
+
+function updateNotice() {
+  const txt = document.getElementById('noticeText').value.trim();
+  if(!txt) return;
+  document.getElementById('noticeTicker').innerHTML = `🔔 ${txt} &nbsp;&nbsp;|&nbsp;&nbsp; 🌿 GAN Z 2026 — একতা, বিশ্বাস, সেবা`;
+  toast('✅ নোটিশ আপডেট হয়েছে','success');
+  document.getElementById('noticeText').value='';
+}
+
+function exportData() {
+  const data = {members, payments, expenses, events, attendanceHistory, exported: new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='GanZ2026_Data_'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();
+  toast('✅ ডেটা এক্সপোর্ট হয়েছে','success');
+  addLog('ডেটা এক্সপোর্ট করা হয়েছে');
+}
+
+function resetData() {
+  if(!confirm('সত্যিই সব ডেটা মুছে ফেলবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না!')) return;
+  payments={}; expenses=[]; activityLogs=[]; attendanceHistory=[]; gallery=[];
+  saveData(); renderAll();
+  toast('🗑️ সব ডেটা রিসেট হয়েছে','info');
+}
+
+// ==================== LOG ====================
+function addLog(text) {
+  activityLogs.unshift({text, time: new Date().toLocaleString('bn-BD')});
+  if(activityLogs.length>100) activityLogs.pop();
+  saveData();
+}
+function renderLog() {
+  const el = document.getElementById('activityLog');
+  if(!el) return;
+  if(activityLogs.length===0) {
+    el.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:30px">কোনো অ্যাক্টিভিটি নেই</p>';
+    return;
+  }
+  el.innerHTML = activityLogs.map(l=>`
+    <div class="log-item">
+      <div class="log-dot"></div>
+      <div>
+        <div class="log-text">${l.text}</div>
+        <div class="log-time">🕐 ${l.time}</div>
+      </div>
+    </div>`).join('');
+}
+function renderRecentActivity() {
+  const el = document.getElementById('recentActivity');
+  if(!el) return;
+  const recent = activityLogs.slice(0,5);
+  if(recent.length===0) {
+    el.innerHTML='<p style="color:var(--text-muted);font-size:.85rem">এখনো কোনো কার্যক্রম নেই</p>';
+    return;
+  }
+  el.innerHTML = recent.map(l=>`
+    <div class="log-item">
+      <div class="log-dot"></div>
+      <div>
+        <div class="log-text">${l.text}</div>
+        <div class="log-time">🕐 ${l.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ==================== CHARTS ====================
+let mainChartInst, expChartInst;
+
+function initChart() {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  const labels = MONTHS_BN;
+  const incomeData = labels.map((_,i) => {
+    return members.reduce((s,m) => s+(payments[m.id]&&payments[m.id][i]?payments[m.id][i]:0),0);
+  });
+  const expData = labels.map((_,i) => {
+    // group expenses by month
+    return expenses.filter(e=>{ const d=new Date(e.date); return d.getMonth()===i; }).reduce((s,e)=>s+e.amount,0);
+  });
+  mainChartInst = new Chart(ctx, {
+    type:'bar',
+    data: {
+      labels,
+      datasets:[
+        {label:'আয় (৳)',data:incomeData,backgroundColor:'rgba(22,163,74,0.7)',borderColor:'#16a34a',borderWidth:1.5,borderRadius:4},
+        {label:'ব্যয় (৳)',data:expData,backgroundColor:'rgba(220,38,38,0.6)',borderColor:'#dc2626',borderWidth:1.5,borderRadius:4}
+      ]
+    },
+    options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true}}}
+  });
+}
+
+function updateChart() {
+  if(!mainChartInst) return;
+  const incomeData = MONTHS_BN.map((_,i) => members.reduce((s,m)=>s+(payments[m.id]&&payments[m.id][i]?payments[m.id][i]:0),0));
+  const expData = MONTHS_BN.map((_,i) => expenses.filter(e=>{const d=new Date(e.date);return d.getMonth()===i;}).reduce((s,e)=>s+e.amount,0));
+  mainChartInst.data.datasets[0].data = incomeData;
+  mainChartInst.data.datasets[1].data = expData;
+  mainChartInst.update();
+}
+
+function initExpenseChart() {
+  const ctx = document.getElementById('expenseChart').getContext('2d');
+  expChartInst = new Chart(ctx,{
+    type:'pie',
+    data:{
+      labels:['আয়','ব্যয়','নেট ব্যালেন্স'],
+      datasets:[{data:[0,0,0],backgroundColor:['rgba(22,163,74,0.7)','rgba(220,38,38,0.6)','rgba(37,99,235,0.7)']}]
+    },
+    options:{responsive:true,plugins:{legend:{position:'bottom'}}}
+  });
+  updateExpenseChart();
+}
+
+function updateExpenseChart() {
+  if(!expChartInst) return;
+  let collected = 0;
+  members.forEach(m=>{for(let i=0;i<12;i++){if(payments[m.id]&&payments[m.id][i])collected+=payments[m.id][i];}});
+  const totalExp = expenses.reduce((s,e)=>s+e.amount,0);
+  expChartInst.data.datasets[0].data = [collected, totalExp, Math.max(0,collected-totalExp)];
+  expChartInst.update();
+}
+
+// ==================== PDF EXPORT ====================
+function exportPDF() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18); doc.text('GAN Z 2026', 105, 20, {align:'center'});
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text('Financial Report — 2026', 105, 30, {align:'center'});
+  doc.line(14,35,196,35);
+  
+  let y = 45;
+  let collected=0,due=0;
+  members.forEach(m=>{for(let i=0;i<12;i++){if(payments[m.id]&&payments[m.id][i])collected+=payments[m.id][i];else due+=80;}});
+  const totalExp = expenses.reduce((s,e)=>s+e.amount,0);
+
+  doc.setFontSize(11);
+  doc.text(`Total Members: ${members.length}`, 14, y); y+=8;
+  doc.text(`Total Collected: BDT ${collected}`, 14, y); y+=8;
+  doc.text(`Total Due: BDT ${due}`, 14, y); y+=8;
+  doc.text(`Total Expenses: BDT ${totalExp}`, 14, y); y+=8;
+  doc.text(`Net Balance: BDT ${collected-totalExp}`, 14, y); y+=12;
+  
+  doc.setFont('helvetica','bold');
+  doc.text('Payment Summary:', 14, y); y+=8;
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  members.forEach(m=>{
+    const paid = payments[m.id]?Object.keys(payments[m.id]).length:0;
+    const total = payments[m.id]?Object.values(payments[m.id]).reduce((a,b)=>a+b,0):0;
+    doc.text(`${m.name}: ${paid}/12 months = BDT ${total}`, 14, y);
+    y+=6; if(y>270){doc.addPage();y=20;}
+  });
+  
+  if(expenses.length>0) {
+    y+=6; doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text('Expenses:', 14, y); y+=8;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    expenses.forEach(e=>{
+      doc.text(`${e.date} — ${e.desc}: BDT ${e.amount}`, 14, y);
+      y+=6; if(y>270){doc.addPage();y=20;}
+    });
+  }
+  
+  doc.setFontSize(8); doc.setTextColor(150);
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')} | GAN Z 2026`, 105, 285, {align:'center'});
+  doc.save('GanZ2026_Report_'+new Date().toISOString().split('T')[0]+'.pdf');
+  addLog('PDF রিপোর্ট ডাউনলোড করা হয়েছে');
+  toast('✅ PDF রিপোর্ট ডাউনলোড হচ্ছে...','success');
+}
+
+// ==================== MODALS ====================
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); });
+});
+
+// ==================== TOAST ====================
+function toast(msg, type='success') {
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(()=>t.remove(), 3500);
+}
+</script>
+</body>
+</html>
